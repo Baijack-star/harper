@@ -139,6 +139,7 @@ export class DatabaseTransaction implements Transaction {
 			!this.overloadChecked &&
 			performance.now() - outstandingCommitStart > MAX_OUTSTANDING_TXN_DURATION
 		) {
+			harperLogger.status({ problem: 'database.write-queue-overloaded' }).error('Outstanding write transactions have too long of queue');
 			throw new ServerError('Outstanding write transactions have too long of queue, please try again later', 503);
 		}
 		this.overloadChecked = true; // only check this once, don't interrupt ongoing transactions that have already made writes
@@ -377,7 +378,7 @@ function startMonitoringTxns() {
 		for (const txn of trackedTxns) {
 			if (txn.timeout <= 0) {
 				const url = txn.getContext()?.url;
-				harperLogger.error(
+				harperLogger.status({ problem: 'database.txn-open-too-long' }).error(
 					`Transaction was open too long and has been committed, from table: ${
 						txn.db?.name + (url ? ' path: ' + url : '')
 					}`,
