@@ -4,6 +4,7 @@ import { loggerWithTag } from '../../utility/logging/logger.ts';
 import { validateStatus } from '../../validation/statusValidator.ts';
 import { type StatusId, type StatusValueMap, type StatusRecord, DEFAULT_STATUS_ID } from './definitions.ts';
 import { internal as statusInternal, type AggregatedComponentStatus } from '../../components/status/index.ts';
+import { buildHierarchy, type StatusNode } from '../../components/status/hierarchy.ts';
 import { restartNeeded } from '../../components/requestRestart.ts';
 
 export { clearStatus as clear, getStatus as get, setStatus as set };
@@ -75,6 +76,7 @@ interface AggregatedComponentStatusWithName extends AggregatedComponentStatus {
 interface AllStatusSummary {
 	systemStatus: Promise<AsyncIterable<StatusRecord>>;
 	componentStatus: AggregatedComponentStatusWithName[];
+	hierarchy: Record<string, StatusNode>;
 	restartRequired: boolean;
 }
 
@@ -91,12 +93,16 @@ async function getAllStatus(): Promise<AllStatusSummary> {
 		})
 	);
 
+	// Build hierarchical view
+	const hierarchy = buildHierarchy(aggregatedStatuses);
+
 	// Get restart flag status
 	const restartRequired = restartNeeded();
 
 	return {
 		systemStatus: statusRecords as Promise<AsyncIterable<StatusRecord>>,
 		componentStatus: componentStatusArray,
+		hierarchy,
 		restartRequired,
 	};
 }

@@ -323,7 +323,7 @@ export class RecordEncoder extends Encoder {
 			} // else a normal entry
 			return options?.valueAsBuffer ? buffer : decodeFromDatabase(() => super.decode(buffer, options), this.rootStore);
 		} catch (error) {
-			harperLogger.error('Error decoding record', error, 'data: ' + buffer.slice(0, 40).toString('hex'));
+			harperLogger.status({ problem: 'database.record-decode' }).error('Error decoding record', error, 'data: ' + buffer.slice(0, 40).toString('hex'));
 			return null;
 		}
 	}
@@ -493,13 +493,13 @@ setInterval(() => {
 			if (txn.openTimer) {
 				if (txn.openTimer > 3) {
 					if (txn.openTimer > 60) {
-						harperLogger.error(
+						harperLogger.status({ problem: 'database.read-txn-critical' }).error(
 							'Read transaction detected that has been open too long (over 15 minutes), ending transaction',
 							txn
 						);
 						txn.done();
 					} else
-						harperLogger.error(
+						harperLogger.status({ problem: 'database.read-txn-long', expires: 60 }).error(
 							'Read transaction detected that has been open too long (over one minute), make sure read transactions are quickly closed',
 							txn
 						);

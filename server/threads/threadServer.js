@@ -64,7 +64,7 @@ process.on('uncaughtException', (error) => {
 	if (error.isHandled) return;
 	if (error.code === 'ECONNRESET' || error.code === 'ECONNREFUSED') return; // that's what network connections do
 	if (error.message === 'write EIO') return; // that means the terminal is closed
-	harperLogger.error('uncaughtException', error);
+	harperLogger.status({ problem: 'threads.uncaught-exception' }).error('uncaughtException', error);
 });
 env.initSync();
 exports.globals = globals;
@@ -217,7 +217,7 @@ function listenOnPorts() {
 			else if (createReuseportFd) listen_on = { fd: createReuseportFd(+port, '::') };
 			else listen_on = { port };
 		} catch (error) {
-			harperLogger.error(`Unable to bind to port ${port}`, error);
+			harperLogger.status({ problem: 'server.port-bind' }).error(`Unable to bind to port ${port}`, error);
 			continue;
 		}
 		listening.push(

@@ -27,7 +27,7 @@ function handleServerUncaughtException(err) {
 		os.EOL
 	}Terminating ${isMainThread ? 'HDB' : 'thread'}.`;
 	console.error(message);
-	harperLogger.fatal(message);
+	harperLogger.status({ problem: 'system.uncaught-exception' }).fatal(message);
 	process.exit(1);
 }
 

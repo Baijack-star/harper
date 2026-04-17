@@ -537,14 +537,14 @@ function initStores(
 					attributesUpdated = true;
 				}
 			} catch (error) {
-				logger.error(`Error trying to update attribute`, attribute, existingAttributes, indices, error);
+				logger.status({ problem: 'database.attribute-update' }).error(`Error trying to update attribute`, attribute, existingAttributes, indices, error);
 			}
 		}
 		for (const existingAttribute of existingAttributes) {
 			const attribute = attributes.find((attribute) => attribute.name === existingAttribute.name);
 			if (!attribute) {
 				if (existingAttribute.isPrimaryKey) {
-					logger.error('Unable to remove existing primary key attribute', existingAttribute);
+					logger.status({ problem: 'database.primary-key' }).error('Unable to remove existing primary key attribute', existingAttribute);
 					continue;
 				}
 				if (existingAttribute.indexed) {
