@@ -22,6 +22,7 @@ const hdbUtils = require('../utility/common_utils.js');
 const terms = require('../utility/hdbTerms.ts');
 const { hdbErrors, handleHDBError } = require('../utility/errors/hdbError.js');
 const { HTTP_STATUS_CODES } = hdbErrors;
+const sqlEngineRouter = require('../sqlEngine/router.ts');
 
 //here we call to define and import custom functions to alasql
 alasqlFunctionImporter(alasql);
@@ -161,13 +162,22 @@ function processAST(jsonMessage, parsedSqlObject, callback) {
 			default:
 				throw new Error(`unsupported SQL type ${parsedSqlObject.variant} in SQL: ${jsonMessage}`);
 		}
-		sqlFunction(statement, (err, data) => {
-			if (err) {
-				callback(err);
-				return;
+
+		sqlEngineRouter.route(
+			{
+				variant: parsedSqlObject.variant,
+				jsonMessage,
+				statement,
+				legacy: sqlFunction,
+			},
+			(err, data) => {
+				if (err) {
+					callback(err);
+					return;
+				}
+				callback(null, data);
 			}
-			callback(null, data);
-		});
+		);
 	} catch (e) {
 		return callback(e);
 	}
