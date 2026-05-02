@@ -18,6 +18,12 @@ const { transformReq } = require('../utility/common_utils.js');
 const { server } = require('../server/Server.ts');
 const { cleanupOrphans } = require('../resources/blob.ts');
 
+function rejectLegacySchemaField(obj) {
+	if (obj.schema && !obj.database) {
+		throw new ClientError("'database' is required. Use 'database' instead of the deprecated 'schema' field.");
+	}
+}
+
 const DB_NAME_CONSTRAINTS = Joi.string()
 	.min(1)
 	.max(commonValidators.schema_length.maximum)
@@ -75,7 +81,7 @@ async function createSchemaStructure(schemaCreateObject) {
 		})
 	);
 	if (validation) throw new ClientError(validation.message);
-
+	rejectLegacySchemaField(schemaCreateObject);
 	transformReq(schemaCreateObject);
 
 	if (!(await schemaMetadataValidator.checkSchemaExists(schemaCreateObject.schema))) {
@@ -95,6 +101,7 @@ async function createSchemaStructure(schemaCreateObject) {
 }
 
 async function createTable(createTableObject) {
+	rejectLegacySchemaField(createTableObject);
 	transformReq(createTableObject);
 	createTableObject.primary_key = createTableObject.primary_key ?? createTableObject.hash_attribute;
 	return await createTableStructure(createTableObject);
@@ -166,7 +173,7 @@ async function dropSchema(dropSchemaObject) {
 			})
 	);
 	if (validation) throw new ClientError(validation.message);
-
+	rejectLegacySchemaField(dropSchemaObject);
 	transformReq(dropSchemaObject);
 
 	let invalidSchemaMsg = await schemaMetadataValidator.checkSchemaExists(dropSchemaObject.schema);
@@ -199,7 +206,7 @@ async function dropTable(dropTableObject) {
 		})
 	);
 	if (validation) throw new ClientError(validation.message);
-
+	rejectLegacySchemaField(dropTableObject);
 	transformReq(dropTableObject);
 
 	let invalidSchemaTableMsg = await schemaMetadataValidator.checkSchemaTableExists(
@@ -242,7 +249,7 @@ async function dropAttribute(dropAttributeObject) {
 		})
 	);
 	if (validation) throw new ClientError(validation.message);
-
+	rejectLegacySchemaField(dropAttributeObject);
 	transformReq(dropAttributeObject);
 
 	let invalidSchemaTableMsg = await schemaMetadataValidator.checkSchemaTableExists(
@@ -322,6 +329,7 @@ function dropAttributeFromGlobal(dropAttributeObject) {
 }
 
 async function createAttribute(createAttributeObject) {
+	rejectLegacySchemaField(createAttributeObject);
 	transformReq(createAttributeObject);
 
 	const tableAttr = getDatabases()[createAttributeObject.schema][createAttributeObject.table].attributes;
