@@ -635,7 +635,7 @@ function initStores(
 					databaseName,
 					indices,
 					attributes,
-					schemaDefined: primaryAttribute.schemaDefined,
+					schemaDefined: primaryAttribute.schemaDefined ?? true,
 					dbisDB: attributesDbi,
 				})
 			);
@@ -925,6 +925,7 @@ export function table<TableResourceType>(tableDefinition: TableDefinition): Tabl
 		// it table already exists, get the split segments setting
 		if (splitSegments == undefined) splitSegments = Table.splitSegments;
 		Table.attributes.splice(0, Table.attributes.length, ...attributes);
+		if (Table.schemaDefined === undefined) Table.schemaDefined = schemaDefined;
 	} else {
 		const auditStore = rootStore.auditStore;
 		primaryKeyAttribute = attributes.find((attribute) => attribute.isPrimaryKey) || {};
@@ -1049,7 +1050,6 @@ export function table<TableResourceType>(tableDefinition: TableDefinition): Tabl
 	}
 	const attributesToIndex = [];
 	try {
-		// TODO: If we have attributes and the schemaDefined flag is not set, turn it on
 		// iterate through the attributes to ensure that we have all the dbis created and indexed
 		for (const attribute of attributes || []) {
 			if (attribute.relationship || attribute.computed) {
@@ -1061,8 +1061,10 @@ export function table<TableResourceType>(tableDefinition: TableDefinition): Tabl
 			let attributeDescriptor = attributesDbi.getSync(dbiKey);
 			if (attribute.isPrimaryKey) {
 				attributeDescriptor = attributeDescriptor || attributesDbi.getSync((dbiKey = tableName + '/')) || {};
+				const needsSchemaDefinedBackfill = attributeDescriptor.schemaDefined === undefined;
 				// primary key can't change indexing, but settings can change
 				if (
+					needsSchemaDefinedBackfill ||
 					(audit !== undefined && audit !== Table.audit) ||
 					(sealed !== undefined && sealed !== Table.sealed) ||
 					(replicate !== undefined && replicate !== Table.replicate) ||
@@ -1080,6 +1082,7 @@ export function table<TableResourceType>(tableDefinition: TableDefinition): Tabl
 					if (sealed !== undefined) updatedPrimaryAttribute.sealed = sealed;
 					if (replicate !== undefined) updatedPrimaryAttribute.replicate = replicate;
 					if (attribute.type) updatedPrimaryAttribute.type = attribute.type;
+					if (needsSchemaDefinedBackfill) updatedPrimaryAttribute.schemaDefined = schemaDefined;
 					hasChanges = true; // send out notification of the change
 					exclusiveLock();
 					attributesDbi.put(dbiKey, updatedPrimaryAttribute);
