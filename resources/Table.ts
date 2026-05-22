@@ -47,7 +47,7 @@ import { transaction, contextStorage } from './transaction.ts';
 import { MAXIMUM_KEY, writeKey, compareKeys } from 'ordered-binary';
 import { getWorkerIndex, getWorkerCount } from '../server/threads/manageThreads.js';
 import { HAS_BLOBS, auditRetention, removeAuditEntry } from './auditStore.ts';
-import { autoCast, autoCastBooleanStrict } from '../utility/common_utils.ts';
+import { autoCast, AUTOCAST_COMMON_STRINGS, autoCastBooleanStrict } from '../utility/common_utils.ts';
 import {
 	recordUpdater,
 	removeEntry,
@@ -921,6 +921,15 @@ export function makeTable(options) {
 		 */
 		static coerceId(id: string): number | string {
 			if (id === '') return null;
+			// Reject literal strings like "undefined", "null", "true", "NaN" — they almost always
+			// indicate a client bug where a missing value was substituted into the URL path, and
+			// autoCast would silently coerce them to null/true/false/NaN.
+			if (typeof id === 'string' && Object.hasOwn(AUTOCAST_COMMON_STRINGS, id)) {
+				throw new ClientError(
+					`Invalid primary key "${id}": the literal string "${id}" is not a valid primary key value`,
+					400
+				);
+			}
 			return coerceType(id, primaryKeyAttribute);
 		}
 

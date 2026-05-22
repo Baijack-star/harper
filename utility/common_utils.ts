@@ -26,7 +26,7 @@ const EMPTY_STRING = '';
 const FILE_EXTENSION_LENGTH = 4;
 
 //Because undefined will not return in a JSON response, we convert undefined to null when autocasting
-const AUTOCAST_COMMON_STRINGS = {
+export const AUTOCAST_COMMON_STRINGS = {
 	true: true,
 	TRUE: true,
 	FALSE: false,
