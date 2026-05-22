@@ -397,7 +397,7 @@ describe('test REST calls', () => {
 		response = await axios.post('http://localhost:9926/SimpleCache/error2', {
 			invalidate: true,
 		});
-		response = await axios.post('http://localhost:9926/SimpleCache/undefined', {
+		response = await axios.post('http://localhost:9926/SimpleCache/missing', {
 			invalidate: true,
 		});
 		response = await axios('http://localhost:9926/SimpleCache/?select(id,name)');
