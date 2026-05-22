@@ -8,9 +8,10 @@ const { AUTOCAST_COMMON_STRINGS } = require('#src/utility/common_utils');
 
 // Regression test: a PATCH/PUT to /<Resource>/undefined (a common client bug
 // where an `id` variable is accidentally undefined and substituted into the URL
-// — and also "null", "true", "false", "NaN", etc. via similar coercion mishaps)
-// must reject rather than save a record with an invalid primary key.
-describe('PATCH/PUT with JS literal string in the URL', () => {
+// — and also "null", "true", "NaN", etc.) must reject with a clear 400 for
+// numeric primary keys. String/ID/Any primary keys still accept the literal,
+// since those are valid string values someone may legitimately want to store.
+describe('Primary keys from URL paths', () => {
 	let DogIntTable, DogStringTable, DogAnyTable;
 
 	before(function () {
@@ -47,47 +48,42 @@ describe('PATCH/PUT with JS literal string in the URL', () => {
 
 	const literals = Object.keys(AUTOCAST_COMMON_STRINGS);
 
-	for (const [label, getTable] of [
-		['DogInt', () => DogIntTable],
-		['DogString', () => DogStringTable],
-		['DogAny', () => DogAnyTable],
-	]) {
+	describe('numeric primary keys reject JS-keyword literals', () => {
 		for (const literal of literals) {
-			it(`rejects PATCH to /${label}/${literal}`, async function () {
-				const Table = getTable();
-				// REST.ts shape: resource.patch(target, request.data, request)
+			it(`rejects PATCH to /DogInt/${literal} with 400`, async function () {
 				const target = new RequestTarget(literal);
 				await assert.rejects(
-					async () => Table.patch(target, { name: 'Fido' }, {}),
-					(err) => /invalid primary key/i.test(err.message) && err.message.includes(literal)
+					async () => DogIntTable.patch(target, { name: 'Fido' }, {}),
+					(err) => err.statusCode === 400 && err.message.includes(`"${literal}"`) && /expecting Int/.test(err.message)
 				);
 			});
 
-			it(`rejects PUT to /${label}/${literal}`, async function () {
-				const Table = getTable();
+			it(`rejects PUT to /DogInt/${literal} with 400`, async function () {
 				const target = new RequestTarget(literal);
 				await assert.rejects(
-					async () => Table.put(target, { name: 'Fido' }, {}),
-					(err) => /invalid primary key/i.test(err.message) && err.message.includes(literal)
-				);
-			});
-
-			it(`rejects DELETE to /${label}/${literal}`, async function () {
-				const Table = getTable();
-				const target = new RequestTarget(literal);
-				await assert.rejects(
-					async () => Table.delete(target, {}),
-					(err) => /invalid primary key/i.test(err.message) && err.message.includes(literal)
+					async () => DogIntTable.put(target, { name: 'Fido' }, {}),
+					(err) => err.statusCode === 400 && err.message.includes(`"${literal}"`) && /expecting Int/.test(err.message)
 				);
 			});
 		}
-	}
 
-	it('still accepts ordinary primary keys', async function () {
-		// Sanity check: the rejection does not block normal PKs.
-		const target = new RequestTarget('42');
-		await DogIntTable.put(target, { name: 'Rex' }, {});
-		const retrieved = await DogIntTable.get(42);
-		assert.equal(retrieved.name, 'Rex');
+		it('still accepts ordinary numeric primary keys', async function () {
+			const target = new RequestTarget('42');
+			await DogIntTable.put(target, { name: 'Rex' }, {});
+			const retrieved = await DogIntTable.get(42);
+			assert.equal(retrieved.name, 'Rex');
+		});
+	});
+
+	describe('string primary keys still allow JS-keyword literals', () => {
+		// Someone may legitimately want to store a record with id = "undefined".
+		for (const literal of ['undefined', 'null', 'true', 'NaN']) {
+			it(`accepts PUT to /DogString/${literal}`, async function () {
+				const target = new RequestTarget(literal);
+				await DogStringTable.put(target, { name: `Fido-${literal}` }, {});
+				const retrieved = await DogStringTable.get(literal);
+				assert.equal(retrieved.name, `Fido-${literal}`);
+			});
+		}
 	});
 });

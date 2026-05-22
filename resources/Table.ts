@@ -921,12 +921,19 @@ export function makeTable(options) {
 		 */
 		static coerceId(id: string): number | string {
 			if (id === '') return null;
-			// Reject literal strings like "undefined", "null", "true", "NaN" — they almost always
-			// indicate a client bug where a missing value was substituted into the URL path, and
-			// autoCast would silently coerce them to null/true/false/NaN.
-			if (typeof id === 'string' && Object.hasOwn(AUTOCAST_COMMON_STRINGS, id)) {
+			// For numeric primary keys, reject JS-keyword literal strings ("undefined", "null",
+			// "NaN", "true", …) outright. coerceType would otherwise either throw an opaque
+			// SyntaxError or — for "null" — silently return null and fail later at checkValidId
+			// with a message that doesn't mention the original input. This surfaces the common
+			// client bug of an unset value being substituted into a URL path.
+			const type = primaryKeyAttribute?.type;
+			if (
+				(type === 'Int' || type === 'Long' || type === 'Float' || type === 'BigInt') &&
+				typeof id === 'string' &&
+				Object.hasOwn(AUTOCAST_COMMON_STRINGS, id)
+			) {
 				throw new ClientError(
-					`Invalid primary key "${id}": the literal string "${id}" is not a valid primary key value`,
+					`Invalid value for attribute ${primaryKeyAttribute.name}: "${id}", expecting ${type}`,
 					400
 				);
 			}

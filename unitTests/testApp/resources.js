@@ -104,7 +104,7 @@ class SimpleCacheSource extends tables.FourProp {
 		if (this.getId().includes?.('error')) {
 			throw new Error('Test error');
 		}
-		if (this.getId() === 'missing') return undefined;
+		if (this.getId() === 'undefined') return undefined;
 		return super.get(query);
 	}
 }
